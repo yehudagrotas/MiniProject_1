@@ -308,3 +308,51 @@ check_temporal("Irregular", irregular_spikes, DURATION)
 check_temporal("Bursting", bursting_spikes, DURATION)
 check_statistical(DURATION, REFRACTORY_PERIOD)
 check_edge_case(REFRACTORY_PERIOD)
+
+# How we would distinguish between the three neuron types based on their ISI distributions:
+
+"""
+- Problem: A 5 [s] recording contains only ~50 spikes, which is a small sample. In the Irregular neuron, random chance can create a few very short intervals in a row followed by a gap. This can briefly look like a Bursting neuron in one run, while another run looks completely different.
+
+- Even in the Regular neuron, exact spike times do not stay aligned across runs. Small timing noise (0.005 [s]) adds up over time, causing the runs to drift out of sync by the end of the 5 [s] window. 
+However, the relative spacing (ISI) and CV remain very stable, so we don't want to change anything.
+
+- Exact spike times and total spike counts vary between runs (especially in the Irregular neuron). 
+What remains stable is the overall pattern, the shape of the ISI distribution, and the general CV range (CV << 1 for Regular, CV ≈ 1 for Irregular, CV > 1 for Bursting).
+
+- Distinguishing Neurons from Observations Alone :
+1. Step 1 (Check CV): A very low CV (e.g., less than 0.3) immediately identifies the Regular neuron.
+2. Step 2 (Check ISI Histogram & Raster Plot): Because a short 5 [s] Irregular recording can sometimes have CV > 1, separate Irregular from Bursting by checking the ISI histogram for two distinct peaks (bimodality) and checking the raster plot for repeated, tight clusters of short intervals separated by long silences.
+"""
+
+
+# In cocnlusion:
+
+"""
+Models and Assumptions
+----------------------
+All three neurons were simulated over 5.0 [s] by cumulatively adding positive
+Inter-Spike Intervals (ISIs) with a minimum refractory period of 0.002 [s] to
+guarantee chronological order:
+
+- Regular: Gaussian ISIs (mean = 0.1 [s], std = 0.005 [s]), representing steady
+  pacemaker activity with minor jitter.
+- Irregular: Exponential ISIs (10.0 [Hz]), representing a memoryless Poisson
+  process.
+- Bursting: Alternating quiet intervals (0.5 [s], std = 0.05 [s]) and 4-spike
+  clusters (0.015 [s] intra-burst ISI, std = 0.002 [s]).
+
+Duration, burst size, refractory period, and distribution means are
+deterministic, while interval variability is stochastic.
+
+Scientific Interpretation
+-------------------------
+Mean firing rate alone cannot distinguish these patterns because all three can
+average ~7-10 [Hz]. Instead, their temporal structure separates them: Regular
+firing shows uniform spacing and a narrow ISI peak (CV << 1), Irregular firing
+shows a right-skewed exponential ISI distribution (CV ~ 1), and Bursting shows
+a bimodal ISI distribution separating short intra-burst and long inter-burst
+intervals (CV > 1). Across repeated realizations, exact spike times and counts
+vary, especially in short 5.0 [s] windows, but the ISI distribution shape and
+CV remain stable enough to classify each neuron from observations alone.
+"""
