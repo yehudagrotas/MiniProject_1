@@ -86,3 +86,65 @@ print("Unique Product names (lowercase):", lower_products)
    - Focus: Verify that extreme observations represent real products rather than data-entry errors (e.g., Razer Blade Pro at 6,099 [EUR], Asus ROG G701VO with 64 [GB] RAM, Lenovo Yoga Book at 0.69 [kg], and Samsung Chromebook Plus with a Samsung/ARM chip).
    - Action: Keep all of these observations intact to preserve true market representation, while accounting for right-skewness in prices and single-row categories during statistical modeling.
 """
+
+# Part B
+
+# ==========================================
+# PART 1: Standardize Operating System (OpSys)
+# ==========================================
+opsys_mapping = {
+    "Windows 10": "Windows",
+    "Windows 7": "Windows",
+    "Windows 10 S": "Windows",
+    "macOS": "macOS",
+    "Mac OS X": "macOS",
+    "Linux": "Linux",
+    "Chrome OS": "Chrome OS",
+    "Android": "Android",
+    "No OS": "No OS"
+}
+
+laptop_data["OpSys_Clean"] = laptop_data["OpSys"].map(opsys_mapping)
+
+# Validate OpSys_Clean
+print("=== Validation: OpSys_Clean ===")
+print("Missing values after mapping:", laptop_data["OpSys_Clean"].isnull().sum())
+print("\nCross-tabulation (Original OpSys vs. OpSys_Clean):")
+print(pd.crosstab(laptop_data["OpSys"], laptop_data["OpSys_Clean"]))
+
+# ==========================================
+# PART 2: Construct 'Storage type' from 'Memory'
+# ==========================================
+storage_types = []
+
+for mem in laptop_data["Memory"]:
+    found_types = []
+
+    if "SSD" in mem:
+        found_types.append("SSD")
+    if "HDD" in mem:
+        found_types.append("HDD")
+    if "Flash Storage" in mem:
+        found_types.append("Flash Storage")
+    if "Hybrid" in mem:
+        found_types.append("Hybrid")
+
+    if len(found_types) == 0:
+        storage_types.append("Unknown")
+    else:
+        storage_types.append(" + ".join(found_types))
+
+laptop_data["Storage type"] = storage_types
+
+# Validate Storage type
+print("\n=== Validation: Storage type ===")
+print("Missing values:", laptop_data["Storage type"].isnull().sum())
+print("Unknown values:", (laptop_data["Storage type"] == "Unknown").sum())
+
+print("\nValue counts of Storage type:")
+print(laptop_data["Storage type"].value_counts())
+
+# Cross-check every unique Memory value against its assigned Storage type
+print("\nAll unique Memory values vs. assigned Storage type:")
+check_table = laptop_data[["Memory", "Storage type"]].drop_duplicates().sort_values(by=["Storage type", "Memory"])
+print(check_table.to_string(index=False))
