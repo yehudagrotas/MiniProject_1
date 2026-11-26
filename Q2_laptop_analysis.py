@@ -421,3 +421,95 @@ reduces the mean price by 4.68% and the standard deviation by 14.52%, while the 
 (-1.21%) and Spearman correlation (-0.0112) remain very stable. We keep all rows and
 use robust statistics alongside sensitivity checks.
 """
+
+# Part E
+
+"""============================================================
+ANALYTICAL REPORT: LAPTOP PRICING STRUCTURE & HARDWARE RELATIONSHIPS
+============================================================
+
+1. WHAT WE OBSERVED
+-------------------
+Across 1,275 laptop listings (15 variables, 0 missing values, 0 exact duplicates),
+prices are right-skewed, ranging from 174.00 [EUR] to 6,099.00 [EUR], with a mean
+of 1,134.97 [EUR], a median of 989.00 [EUR], and a standard deviation of 700.75 [EUR].
+
+- RAM and Price (Figure 1: q1_ram_vs_price.png):
+  RAM capacity and price show a strong positive association (Pearson r = 0.7403,
+  Spearman rho = 0.7642). Median price rises at every tier: 498.00 [EUR] at 4 [GB],
+  1,099.00 [EUR] at 8 [GB], 1,895.00 [EUR] at 16 [GB], and 3,147.37 [EUR] at 32 [GB].
+  Within-tier price spread also widens sharply (std rises from 55.10 [EUR] at 2 [GB]
+  to 1,161.93 [EUR] at 32 [GB]).
+
+- Storage Technology and Price (Figure 2: q2_storage_vs_price.png):
+  Among the 4 major storage types (n = 1,264, 99.1% of the dataset), median prices
+  follow a clear hierarchy: SSD + HDD (1,397.50 [EUR], n = 200) > SSD (1,197.00 [EUR],
+  n = 635) > HDD (598.00 [EUR], n = 359) > Flash Storage (344.00 [EUR], n = 70).
+  Flash Storage has the lowest median but an upper tail up to 2,139.97 [EUR] driven
+  by Apple MacBook models.
+
+- Weight, Category, and Outliers (Figure 3: q3_weight_type_price.png):
+  Overall, weight correlates weakly with price (Pearson r = 0.2119, Spearman rho = -0.0250).
+  Segmenting by TypeName reveals opposing patterns: Ultrabooks are light (median 1.30 [kg])
+  and expensive (median 1,499.00 [EUR], within-group r = -0.18), while Gaming laptops
+  (median 2.70 [kg], 1,492.80 [EUR], r = +0.53) and Workstations (median 2.31 [kg],
+  2,064.90 [EUR], r = +0.39) are heavy and expensive.
+
+- Extreme Observations:
+  The IQR rule (Q3 + 1.5 * IQR) flags 28 high-price outliers above 2,827.75 [EUR],
+  led by flagship Gaming and Workstation machines (e.g., Razer Blade Pro at
+  6,099.00 [EUR] and HP ZBook 17 at 4,389.00 [EUR]).
+
+
+2. WHAT THE ANALYSIS SUPPORTS
+-----------------------------
+- RAM is a strong, robust predictor of price: Even after excluding all 28 high-price
+  outliers, the RAM-price relationship remains strong (Pearson r: 0.7403 -> 0.7113;
+  Spearman rho: 0.7642 -> 0.7530; simple linear regression slope: 101.76 -> 98.28 [EUR]/[GB]).
+
+- SSD-equipped laptops occupy a distinctly higher price tier: Laptops with SSD or
+  dual SSD + HDD storage have median prices more than double those of HDD-only laptops.
+
+- Market segmentation explains the weak overall weight-price link: Consumers pay
+  both a portability premium (Ultrabooks) and a performance/cooling premium (Gaming
+  and Workstations), which offset each other in aggregate statistics.
+
+- High-price outliers are genuine market observations, not data errors: Excluding
+  them lowers the mean price by 4.68% and the std by 14.52%, while barely shifting
+  the median (-1.21%). Retaining them alongside robust metrics (median, IQR, Spearman)
+  preserves true market representation.
+
+
+3. WHAT WE CANNOT CONCLUDE
+--------------------------
+- No causal claims: The strong correlation between RAM and price (r = 0.7403) does
+  NOT prove that adding RAM causes a ~100 [EUR]/[GB] price increase. Higher-RAM
+  laptops are bundled with faster CPUs, dedicated GPUs, better screens, and premium
+  brands. Without a multivariable model or controlled experiment, the isolated effect
+  of RAM, storage type, or weight cannot be separated from confounding specs.
+
+- No generalization to current market prices: The dataset reflects a historical
+  hardware snapshot (e.g., Intel 6th-8th gen CPUs, Windows 7, Mac OS X) and cannot
+  be directly extrapolated to today's laptop prices.
+
+- No reliable conclusions for rare categories: Tiny subgroups—such as 64 [GB] RAM
+  (n = 1), 24 [GB] RAM (n = 3), Hybrid storage (n = 8), Android (n = 2), and
+  Samsung/ARM chips (n = 1)—cannot support statistical generalization.
+
+
+4. KEY LIMITATIONS
+------------------
+- Unrecorded variables: 24 listings share identical specifications across all 14
+  feature columns yet have different prices (e.g., Dell Inspiron 5570 ranging from
+  797.41 [EUR] to 919.00 [EUR]), showing that unmeasured factors (retailer, warranty,
+  build materials, battery life, promotions) also influence price.
+
+- Potential category mislabeling: At least one extreme observation—the Lenovo
+  Thinkpad P51 (4,899.00 [EUR], 32 [GB] RAM, 2.50 [kg])—is labeled 'Notebook'
+  despite its Workstation-grade hardware and price.
+
+- Bivariate focus: This analysis examined one or two variables at a time; a
+  multivariable regression controlling simultaneously for CPU, GPU, screen resolution,
+  storage capacity, brand, and TypeName is needed to estimate each feature's
+  independent contribution to price.
+"""
