@@ -253,3 +253,58 @@ plt.tight_layout()
 plt.show()
 
 
+### Part C
+
+# --- Part C: Simple Verification Checks ---
+
+# 1. Temporal Check: Are all ISIs positive and all spikes within 0 to 5 [s]?
+def check_temporal(name, spike_times, duration):
+    all_valid = True
+
+    for t in spike_times:
+        if t <= 0.0 or t > duration:
+            all_valid = False
+
+    isis = compute_isis(spike_times)
+    for interval in isis:
+        if interval <= 0.0:
+            all_valid = False
+
+    print(f"Temporal Check ({name}): {'PASS' if all_valid else 'FAIL'}")
+
+
+# 2. Statistical Check: Does higher noise_std increase the ISI standard deviation?
+def check_statistical(duration, refractory_period):
+    random.seed(42)
+    low_noise_spikes = generate_regular_spikes(duration, 0.1, 0.005, refractory_period)
+
+    random.seed(42)
+    high_noise_spikes = generate_regular_spikes(duration, 0.1, 0.03, refractory_period)
+
+    low_isis = compute_isis(low_noise_spikes)
+    high_isis = compute_isis(high_noise_spikes)
+
+    low_std = compute_std(low_isis, compute_mean(low_isis))
+    high_std = compute_std(high_isis, compute_mean(high_isis))
+
+    passed = high_std > low_std
+    print(f"Statistical Check (Noise increases Std): {'PASS' if passed else 'FAIL'}")
+    print(f"   Low noise Std: {low_std:.4f} [s] | High noise Std: {high_std:.4f} [s]")
+
+
+# 3. Edge Case Check: Does a duration of 0 [s] return empty spike lists?
+def check_edge_case(refractory_period):
+    reg_empty = generate_regular_spikes(0.0, 0.1, 0.005, refractory_period)
+    irreg_empty = generate_irregular_spikes(0.0, 10.0, refractory_period)
+    burst_empty = generate_bursting_spikes(0.0, 4, 0.015, 0.5, 0.002, 0.05, refractory_period)
+
+    passed = (len(reg_empty) == 0) and (len(irreg_empty) == 0) and (len(burst_empty) == 0)
+    print(f"Edge Case Check (Duration = 0 [s]): {'PASS' if passed else 'FAIL'}")
+
+
+# --- Run the checks ---
+check_temporal("Regular", regular_spikes, DURATION)
+check_temporal("Irregular", irregular_spikes, DURATION)
+check_temporal("Bursting", bursting_spikes, DURATION)
+check_statistical(DURATION, REFRACTORY_PERIOD)
+check_edge_case(REFRACTORY_PERIOD)
