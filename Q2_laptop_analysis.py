@@ -1,5 +1,5 @@
 from pathlib import Path
-
+import matplotlib.pyplot as plt
 import pandas as pd
 
 
@@ -148,3 +148,217 @@ print(laptop_data["Storage type"].value_counts())
 print("\nAll unique Memory values vs. assigned Storage type:")
 check_table = laptop_data[["Memory", "Storage type"]].drop_duplicates().sort_values(by=["Storage type", "Memory"])
 print(check_table.to_string(index=False))
+
+# Part 3
+
+storage_types = []
+for mem in laptop_data["Memory"]:
+    found_types = []
+    if "SSD" in mem:
+        found_types.append("SSD")
+    if "HDD" in mem:
+        found_types.append("HDD")
+    if "Flash Storage" in mem:
+        found_types.append("Flash Storage")
+    if "Hybrid" in mem:
+        found_types.append("Hybrid")
+    if len(found_types) == 0:
+        storage_types.append("Unknown")
+    else:
+        storage_types.append(" + ".join(found_types))
+
+laptop_data["Storage type"] = storage_types
+
+# ==========================================
+# QUESTION 1: RAM vs. Laptop Price
+# ==========================================
+
+"""
+QUESTION 1: How strongly does RAM capacity relate to laptop price?
+
+1. Why it is interesting:
+   RAM is one of the main hardware specs buyers compare. Testing how strongly RAM
+   drives price—and whether price jumps evenly across tiers—shows how much memory
+   matters compared to other components.
+
+2. Relevant variables and observations:
+   Variables: RAM (GB) and Price (Euro).
+   Observations: All 1,275 laptops (noting that 24 [GB] has only 3 laptops and
+   64 [GB] has 1 laptop, so those tiers are interpreted cautiously).
+
+3. Analytical method:
+   Pearson and Spearman correlation coefficients, plus grouped summary statistics
+   (count, mean, median, standard deviation) for each RAM tier.
+
+4. Visualization:
+   Scatter plot of RAM [GB] vs. Price [EUR] overlaid with a red line connecting
+   the median price of each RAM tier.
+
+5. Interpretation:
+   There is a strong positive relationship (Pearson r = 0.7403, Spearman rho = 0.7642).
+   Median price rises at every tier, roughly doubling from 4 [GB] (498 [EUR]) to
+   8 [GB] (1,099 [EUR]), and climbing to 16 [GB] (1,895 [EUR]) and 32 [GB] (3,147 [EUR]).
+   Price spread also widens sharply at higher RAM tiers, showing that at high memory
+   levels, other factors like GPU and brand heavily influence price.
+"""
+
+print("=== Q1: RAM vs. Price ===")
+pearson_r = laptop_data["RAM (GB)"].corr(laptop_data["Price (Euro)"], method="pearson")
+spearman_r = laptop_data["RAM (GB)"].corr(laptop_data["Price (Euro)"], method="spearman")
+print("Pearson r:", round(pearson_r, 4))
+print("Spearman rho:", round(spearman_r, 4))
+
+ram_summary = laptop_data.groupby("RAM (GB)")["Price (Euro)"].agg(["count", "mean", "median", "std", "min", "max"])
+print(ram_summary.round(2))
+
+# Plot Q1: Scatter plot with median trend line
+plt.figure(figsize=(8, 4.8))
+plt.scatter(laptop_data["RAM (GB)"], laptop_data["Price (Euro)"], alpha=0.35, color="#4C72B0", label="Individual laptops")
+
+ram_medians = laptop_data.groupby("RAM (GB)")["Price (Euro)"].median()
+plt.plot(ram_medians.index, ram_medians.values, color="#D62728", marker="o", linewidth=2, label="Median price per RAM tier")
+
+plt.title("Q1: Laptop Price vs. RAM Capacity")
+plt.xlabel("RAM [GB]")
+plt.ylabel("Price [EUR]")
+plt.xticks([2, 4, 8, 12, 16, 24, 32, 64])
+plt.grid(axis="y", linestyle="--", alpha=0.4)
+plt.legend()
+plt.tight_layout()
+plt.show()
+
+# ==========================================
+# QUESTION 2: Storage Type vs. Laptop Price
+# ==========================================
+
+"""
+QUESTION 2: How do laptop price distributions differ across main storage types?
+
+1. Why it is interesting:
+   After extracting 'Storage type' from raw text, comparing prices across storage
+   technologies shows how modern drives (SSD and dual-drive setups) separate budget
+   laptops from mid-range and premium models.
+
+2. Relevant variables and observations:
+   Variables: Storage type and Price (Euro).
+   Observations: The 4 major storage types with n >= 70 (SSD: 635, HDD: 359,
+   SSD + HDD: 200, Flash Storage: 70), covering 1,264 of 1,275 rows (99.1%).
+   Rare types (Hybrid: 8, SSD + Hybrid: 2, HDD + Flash Storage: 1) are excluded
+   from the boxplot due to tiny sample sizes.
+
+3. Analytical method:
+   Grouped descriptive statistics (count, mean, median, std, min, max) and
+   side-by-side distribution comparison.
+
+4. Visualization:
+   Boxplot comparing Price [EUR] distributions across the 4 main storage types.
+
+5. Interpretation:
+   A clear price hierarchy appears: SSD + HDD (median 1,397.50 [EUR]) >
+   SSD (1,197.00 [EUR]) > HDD (598.00 [EUR]) > Flash Storage (344.00 [EUR]).
+   Laptops with an SSD have a median price more than twice as high as HDD-only
+   laptops. Flash Storage has the lowest median (budget Chromebooks/Netbooks),
+   but a high upper tail (up to 2,139.97 [EUR]) driven by Apple MacBooks.
+"""
+
+
+print("\n=== Q2: Storage Type vs. Price ===")
+storage_summary = laptop_data.groupby("Storage type")["Price (Euro)"].agg(["count", "mean", "median", "std", "min", "max"])
+print(storage_summary.sort_values(by="median", ascending=False).round(2))
+
+# Focus boxplot on the 4 main storage types (n >= 70)
+main_storage = ["Flash Storage", "HDD", "SSD", "SSD + HDD"]
+data_to_plot = []
+for st in main_storage:
+    prices = laptop_data[laptop_data["Storage type"] == st]["Price (Euro)"].values
+    data_to_plot.append(prices)
+
+plt.figure(figsize=(8, 4.8))
+plt.boxplot(data_to_plot, tick_labels=main_storage, patch_artist=True)
+plt.title("Q2: Laptop Price Distribution by Main Storage Type")
+plt.xlabel("Storage Type")
+plt.ylabel("Price [EUR]")
+plt.grid(axis="y", linestyle="--", alpha=0.4)
+plt.tight_layout()
+plt.show()
+
+# ==========================================
+# QUESTION 3: Weight, TypeName, Price & Outliers
+# ==========================================
+
+"""
+QUESTION 3: How do weight and laptop category (TypeName) jointly relate to price,
+and which observations stand out as unusual?
+
+1. Why it is interesting:
+   Weight alone can be misleading: light laptops can be cheap Netbooks or luxury
+   Ultrabooks, while heavy laptops can be budget Notebooks or flagship Gaming rigs.
+   Combining weight with TypeName reveals opposing market segments and outliers.
+
+2. Relevant variables and observations:
+   Variables: Weight (kg), TypeName, and Price (Euro), plus Company, Product, and
+   RAM (GB) to inspect flagged outliers.
+   Observations: All 1,275 laptops.
+
+3. Analytical method:
+   Overall vs. within-category correlations between Weight (kg) and Price (Euro),
+   grouped medians by TypeName, and the IQR outlier rule (Q3 + 1.5 * IQR).
+
+4. Visualization:
+   Scatter plot of Weight [kg] vs. Price [EUR] colored by TypeName, with a dashed
+   horizontal line at the IQR outlier threshold (2,827.75 [EUR]).
+
+5. Interpretation:
+   Overall, weight correlates weakly with price (Pearson r = 0.2119, Spearman rho = -0.0250),
+   because two opposite premiums cancel out: Ultrabooks are light (median 1.30 [kg])
+   and expensive (median 1,499 [EUR], within-group r = -0.18), while Gaming (median
+   2.70 [kg], r = +0.53) and Workstation (median 2.31 [kg], r = +0.39) laptops are
+   heavy and expensive. The IQR rule flags 28 high-price outliers above 2,827.75 [EUR],
+   mostly legitimate flagship Gaming/Workstation models (e.g., Razer Blade Pro at
+   6,099 [EUR]). One unusual case is the Lenovo Thinkpad P51 (4,899 [EUR], 32 [GB] RAM),
+   which is labeled 'Notebook' despite clearly being a Workstation.
+"""
+
+
+print("\n=== Q3: Weight, TypeName, and Price ===")
+type_summary = laptop_data.groupby("TypeName").agg(
+    count=("Price (Euro)", "count"),
+    median_weight=("Weight (kg)", "median"),
+    mean_price=("Price (Euro)", "mean"),
+    median_price=("Price (Euro)", "median")
+)
+print(type_summary.sort_values(by="median_price", ascending=False).round(2))
+
+overall_r = laptop_data["Weight (kg)"].corr(laptop_data["Price (Euro)"], method="pearson")
+overall_rho = laptop_data["Weight (kg)"].corr(laptop_data["Price (Euro)"], method="spearman")
+print("\nOverall Weight vs. Price - Pearson r:", round(overall_r, 4), "| Spearman rho:", round(overall_rho, 4))
+
+for category in ["Gaming", "Workstation", "Ultrabook", "Notebook"]:
+    subset = laptop_data[laptop_data["TypeName"] == category]
+    cat_r = subset["Weight (kg)"].corr(subset["Price (Euro)"])
+    print("Weight vs. Price within", category, "-> r =", round(cat_r, 4))
+
+# Identify high-price outliers using the IQR rule
+q1 = laptop_data["Price (Euro)"].quantile(0.25)
+q3 = laptop_data["Price (Euro)"].quantile(0.75)
+upper_fence = q3 + 1.5 * (q3 - q1)
+outliers = laptop_data[laptop_data["Price (Euro)"] > upper_fence].sort_values(by="Price (Euro)", ascending=False)
+
+print("\nIQR Upper Fence:", round(upper_fence, 2), "EUR")
+print("Number of high-price outliers:", len(outliers))
+print(outliers[["Company", "Product", "TypeName", "RAM (GB)", "Weight (kg)", "Price (Euro)"]].head(5))
+
+# Plot Q3: Scatter plot of Weight vs. Price colored by TypeName
+plt.figure(figsize=(8.5, 5.2))
+for category in laptop_data["TypeName"].unique():
+    subset = laptop_data[laptop_data["TypeName"] == category]
+    plt.scatter(subset["Weight (kg)"], subset["Price (Euro)"], alpha=0.6, s=28, label=category)
+
+plt.axhline(upper_fence, color="black", linestyle="--", linewidth=1.2, label="IQR Outlier Fence")
+plt.title("Q3: Weight vs. Price Across Laptop Categories & Outliers")
+plt.xlabel("Weight [kg]")
+plt.ylabel("Price [EUR]")
+plt.grid(True, linestyle="--", alpha=0.35)
+plt.legend(loc="upper left", ncol=2, fontsize=8.5)
+plt.tight_layout()
+plt.show()
