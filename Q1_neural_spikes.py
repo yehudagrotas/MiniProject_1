@@ -1,7 +1,5 @@
 import random
 
-# Set a fixed seed for reproducible results across runs
-random.seed(42)
 
 # General recording parameters
 DURATION = 5.0            # Total recording duration [s]
@@ -134,3 +132,124 @@ bursting_spikes = generate_bursting_spikes(
 print(f"Regular neuron:   {len(regular_spikes)} spikes | First 5: {regular_spikes[:5]}")
 print(f"Irregular neuron: {len(irregular_spikes)} spikes | First 5: {irregular_spikes[:5]}")
 print(f"Bursting neuron:  {len(bursting_spikes)} spikes | First 8: {bursting_spikes[:8]}")
+
+
+###Part B
+
+import math
+import matplotlib.pyplot as plt
+
+
+def compute_isis(spike_times):
+    """
+    Computes the list of Inter-Spike Intervals (ISIs) from sorted spike times.
+    """
+    isis = []
+    for i in range(len(spike_times) - 1):
+        interval = spike_times[i + 1] - spike_times[i]
+        isis.append(interval)
+    return isis
+
+
+def compute_mean(values):
+    """
+    Computes the arithmetic mean of a list of numbers.
+    """
+    if len(values) == 0:
+        return 0.0
+
+    total = 0.0
+    for val in values:
+        total = total + val
+    return total / len(values)
+
+
+def compute_std(values, mean_val):
+    """
+    Computes the standard deviation of a list of numbers.
+    """
+    if len(values) == 0:
+        return 0.0
+
+    squared_diff_sum = 0.0
+    for val in values:
+        diff = val - mean_val
+        squared_diff_sum = squared_diff_sum + (diff * diff)
+
+    variance = squared_diff_sum / len(values)
+    return math.sqrt(variance)
+
+
+def analyze_neuron(name, spike_times, duration):
+    """
+    Computes and prints numerical summary statistics for a single neuron.
+    Returns the list of ISIs for plotting.
+    """
+    num_spikes = len(spike_times)
+    mean_firing_rate = num_spikes / duration  # Firing rate [Hz]
+
+    isis = compute_isis(spike_times)
+    mean_isi = compute_mean(isis)             # Mean ISI [s]
+    std_isi = compute_std(isis, mean_isi)     # ISI standard deviation [s]
+
+    # Coefficient of Variation (CV = std / mean)
+    if mean_isi > 0:
+        cv = std_isi / mean_isi
+    else:
+        cv = 0.0
+
+    print(f"--- {name} Neuron ---")
+    print(f"Total spikes:     {num_spikes}")
+    print(f"Mean firing rate: {mean_firing_rate:.2f} [Hz]")
+    print(f"Mean ISI:         {mean_isi:.4f} [s]")
+    print(f"ISI Std:          {std_isi:.4f} [s]")
+    print(f"CV (Std/Mean):    {cv:.2f}\n")
+
+    return isis
+
+
+# --- 1. Numerical Analysis ---
+
+regular_isis = analyze_neuron("Regular", regular_spikes, DURATION)
+irregular_isis = analyze_neuron("Irregular", irregular_spikes, DURATION)
+bursting_isis = analyze_neuron("Bursting", bursting_spikes, DURATION)
+
+
+# --- 2. Visual Analysis: Raster Plot ---
+
+plt.figure(figsize=(10, 4))
+
+all_spikes = [regular_spikes, irregular_spikes, bursting_spikes]
+neuron_labels = ["Regular", "Irregular", "Bursting"]
+colors = ["tab:blue", "tab:orange", "tab:green"]
+
+# Draw vertical tick marks for each neuron's spike times
+plt.eventplot(all_spikes, colors=colors, linelengths=0.6)
+
+plt.yticks([0, 1, 2], neuron_labels)
+plt.xlabel("Time [s]")
+plt.ylabel("Neuron Type")
+plt.title("Raster Plot of Simulated Neural Firing Patterns (5 [s])")
+plt.xlim(0, DURATION)
+plt.grid(axis="x", linestyle="--", alpha=0.5)
+plt.tight_layout()
+plt.show()
+
+
+# --- 3. Visual Analysis: ISI Histograms ---
+
+fig, axes = plt.subplots(1, 3, figsize=(13, 4))
+
+isi_datasets = [regular_isis, irregular_isis, bursting_isis]
+
+for i in range(3):
+    axes[i].hist(isi_datasets[i], bins=15, color=colors[i], edgecolor="black", alpha=0.7)
+    axes[i].set_title(f"{neuron_labels[i]} - ISI Distribution")
+    axes[i].set_xlabel("ISI [s]")
+    axes[i].set_ylabel("Count")
+    axes[i].grid(axis="y", linestyle="--", alpha=0.5)
+
+plt.tight_layout()
+plt.show()
+
+
