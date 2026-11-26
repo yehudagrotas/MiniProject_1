@@ -1,7 +1,6 @@
-from pathlib import Path
 import matplotlib.pyplot as plt
 import pandas as pd
-
+import numpy as np
 
 def load_laptop_data() -> pd.DataFrame:
     file_path = "figures/laptop_price_dataset.csv"
@@ -362,3 +361,63 @@ plt.grid(True, linestyle="--", alpha=0.35)
 plt.legend(loc="upper left", ncol=2, fontsize=8.5)
 plt.tight_layout()
 plt.show()
+
+# Part D
+
+# Identify outliers using the IQR method for Price, Weight, and RAM
+columns_to_check = ["Price (Euro)", "Weight (kg)", "RAM (GB)"]
+
+for col in columns_to_check:
+    q1 = laptop_data[col].quantile(0.25)
+    q3 = laptop_data[col].quantile(0.75)
+    iqr = q3 - q1
+    lower_fence = q1 - 1.5 * iqr
+    upper_fence = q3 + 1.5 * iqr
+
+    high_outliers = laptop_data[laptop_data[col] > upper_fence]
+    low_outliers = laptop_data[laptop_data[col] < lower_fence]
+
+    print("Column:", col)
+    print("  Q1:", round(q1, 2), "| Q3:", round(q3, 2), "| Upper Fence:", round(upper_fence, 2))
+    print("  Low outliers:", len(low_outliers), "| High outliers:", len(high_outliers))
+
+# Compare results BEFORE and AFTER excluding high-price outliers
+q1_price = laptop_data["Price (Euro)"].quantile(0.25)
+q3_price = laptop_data["Price (Euro)"].quantile(0.75)
+upper_price_fence = q3_price + 1.5 * (q3_price - q1_price)
+
+laptop_data_no_outliers = laptop_data[laptop_data["Price (Euro)"] <= upper_price_fence]
+
+print("\n=== BEFORE vs. AFTER EXCLUDING PRICE OUTLIERS ===")
+print("Row count:", len(laptop_data), "->", len(laptop_data_no_outliers))
+
+# Mean, Median, and Standard Deviation
+print("Mean Price [EUR]:  ", round(laptop_data["Price (Euro)"].mean(), 2), "->", round(laptop_data_no_outliers["Price (Euro)"].mean(), 2))
+print("Median Price [EUR]:", round(laptop_data["Price (Euro)"].median(), 2), "->", round(laptop_data_no_outliers["Price (Euro)"].median(), 2))
+print("Std Dev [EUR]:     ", round(laptop_data["Price (Euro)"].std(), 2), "->", round(laptop_data_no_outliers["Price (Euro)"].std(), 2))
+
+# Correlations between RAM and Price
+pearson_before = laptop_data["RAM (GB)"].corr(laptop_data["Price (Euro)"], method="pearson")
+pearson_after = laptop_data_no_outliers["RAM (GB)"].corr(laptop_data_no_outliers["Price (Euro)"], method="pearson")
+
+spearman_before = laptop_data["RAM (GB)"].corr(laptop_data["Price (Euro)"], method="spearman")
+spearman_after = laptop_data_no_outliers["RAM (GB)"].corr(laptop_data_no_outliers["Price (Euro)"], method="spearman")
+
+print("Pearson r (RAM vs. Price):  ", round(pearson_before, 4), "->", round(pearson_after, 4))
+print("Spearman rho (RAM vs. Price):", round(spearman_before, 4), "->", round(spearman_after, 4))
+
+# Simple Linear Regression: Price = slope * RAM + intercept
+slope_before, intercept_before = np.polyfit(laptop_data["RAM (GB)"], laptop_data["Price (Euro)"], 1)
+slope_after, intercept_after = np.polyfit(laptop_data_no_outliers["RAM (GB)"], laptop_data_no_outliers["Price (Euro)"], 1)
+
+print("Regression (Before): Price =", round(slope_before, 2), "* RAM +", round(intercept_before, 2))
+print("Regression (After):  Price =", round(slope_after, 2), "* RAM +", round(intercept_after, 2))
+
+"""
+Decision on Outliers:
+We do NOT remove the 28 high-price outliers (> 2,827.75 [EUR]) because they represent
+real flagship Gaming and Workstation laptops, not data-entry errors. Removing them
+reduces the mean price by 4.68% and the standard deviation by 14.52%, while the median
+(-1.21%) and Spearman correlation (-0.0112) remain very stable. We keep all rows and
+use robust statistics alongside sensitivity checks.
+"""
