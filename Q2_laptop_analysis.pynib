@@ -70,20 +70,20 @@ print("Unique Product names (lowercase):", lower_products)
 """
 
 1. Duplicate Specs (Excluding Price):
-   - Focus: Examine the 24 near-duplicate listings to understand the price variance for identical configurations (e.g., retailer differences, promotions, or unrecorded attributes like warranty/color).
-   - Action: Retain them during exploratory analysis while noting the within-spec price spread.
+  - Focus: Examine the 24 near-duplicate listings to understand the price variance for identical configurations (e.g., retailer differences, promotions, or unrecorded attributes like warranty/color).
+  - Action: Retain them during exploratory analysis while noting the within-spec price spread.
 
 2. Parsing Memory and ScreenResolution:
-   - Focus: Clean formatting artifacts (double spaces, 1.0TB -> 1TB) and extract structured features from raw text.
-   - Action: Convert Memory into numerical storage capacity in [GB] and binary/categorical indicators for storage type (SSD, HDD, Flash Storage, Hybrid). Extract binary flags (Is_Touchscreen, Is_IPS) and pixel resolution (Width, Height) from ScreenResolution.
+- Focus: Clean formatting artifacts (double spaces, 1.0TB -> 1TB) and extract structured features from raw text.
+  - Action: Convert Memory into numerical storage capacity in [GB] and binary/categorical indicators for storage type (SSD, HDD, Flash Storage, Hybrid). Extract binary flags (Is_Touchscreen, Is_IPS) and pixel resolution (Width, Height) from ScreenResolution.
 
 3. Standardizing Category Names:
-   - Focus: Resolve inconsistent labels that fragment identical groups.
-   - Action: Unify Mac OS X and macOS in OpSys, and normalize text casing in Product if grouping by model name.
+- Focus: Resolve inconsistent labels that fragment identical groups.
+  - Action: Unify Mac OS X and macOS in OpSys, and normalize text casing in Product if grouping by model name.
 
 4. Retaining Valid Outliers & Rare Categories:
-   - Focus: Verify that extreme observations represent real products rather than data-entry errors (e.g., Razer Blade Pro at 6,099 [EUR], Asus ROG G701VO with 64 [GB] RAM, Lenovo Yoga Book at 0.69 [kg], and Samsung Chromebook Plus with a Samsung/ARM chip).
-   - Action: Keep all of these observations intact to preserve true market representation, while accounting for right-skewness in prices and single-row categories during statistical modeling.
+- Focus: Verify that extreme observations represent real products rather than data-entry errors (e.g., Razer Blade Pro at 6,099 [EUR], Asus ROG G701VO with 64 [GB] RAM, Lenovo Yoga Book at 0.69 [kg], and Samsung Chromebook Plus with a Samsung/ARM chip).
+  - Action: Keep all of these observations intact to preserve true market representation, while accounting for right-skewness in prices and single-row categories during statistical modeling.
 """
 
 # Part B
